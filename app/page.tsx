@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Activity, AlertTriangle, ArrowUpRight, BadgeCheck, Bot, Check, CheckCircle2, ChevronDown, ChevronRight, CircleDot, Command, CircleUser, Crosshair, FlaskConical, Lock, Microscope, FileCode2, FileSearch, FolderOpen, Gauge, History, KeyRound, ListChecks, Menu, Moon, Monitor, Play, Plus, Radar, RotateCcw, Search, Send, Settings, ShieldCheck, SlidersHorizontal, Sparkles, Square, Stethoscope, Sun, Wrench, X, XCircle, Zap } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowUpRight, BadgeCheck, Bot, Check, CheckCircle2, ChevronDown, ChevronRight, CircleDot, Command, CircleUser, Crosshair, FlaskConical, Lock, Microscope, FileCode2, FileSearch, FolderOpen, Gauge, History, KeyRound, ListChecks, Menu, Moon, Monitor, Paperclip, Play, Plus, Radar, RotateCcw, Search, Send, Settings, ShieldCheck, SlidersHorizontal, Sparkles, Square, Stethoscope, Sun, Wrench, X, XCircle, Zap } from 'lucide-react'
 import { CopyButton, Markdown } from './components/Markdown'
 import { Monitoring } from './components/views/Monitoring'
 import { Artifacts, Runs, Tools } from './components/views/Tools'
@@ -12,6 +12,7 @@ import { streamChat } from './lib/ai'
 import Link from 'next/link'
 import WorkspaceWelcome from '../components/workspace-welcome'
 import TranscriptTools from '../components/transcript-tools'
+import WorkspaceDialog from '../components/workspace-dialog'
 import { useWorkspace } from '../components/connected-workspace'
 import WorkspaceContextPanel from '../components/workspace-context-panel'
 import ExecutionFeed from '../components/execution-feed'
@@ -289,10 +290,9 @@ export default function Home() {
   useEffect(() => desktopBridge()?.onCommand((command) => commandRef.current(command)), [])
 
   async function loadModels(key = apiKey) {
-    if (!key.trim()) { setNotice('Enter your OpenRouter API key first.'); return }
     setLoadingModels(true); setNotice('Loading models…')
     try {
-      const response = await fetch('/api/models', { headers: { 'x-openrouter-key': key.trim() } })
+      const response = await fetch('/api/models', key.trim() ? { headers: { 'x-openrouter-key': key.trim() } } : undefined)
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Could not load models.')
       setModels(data.data?.length ? data.data : starterModels)
@@ -386,7 +386,7 @@ export default function Home() {
               {filteredModels.map((item) => <button key={item.id} role="option" aria-selected={item.id === model} className={item.id === model ? 'model-option selected' : 'model-option'} onClick={() => chooseModel(item.id)}><span>{item.name || item.id}</span><small>{item.id}{item.context_length ? ` · ${formatContext(item.context_length)}` : ''}</small>{item.id === model && <Check size={14} />}</button>)}
               {!filteredModels.length && <p className="menu-empty">No matching models.</p>}
             </div>
-            {models === starterModels && <button className="menu-footer" onClick={() => { setModelOpen(false); if (apiKey) void loadModels(); else setSettingsOpen(true) }}><KeyRound size={13} /> {apiKey ? 'Load all OpenRouter models' : 'Add a key to load every model'}</button>}
+            {models === starterModels && <button className="menu-footer" onClick={() => { setModelOpen(false); void loadModels() }}><KeyRound size={13} /> Load all OpenRouter models</button>}
           </div>}
         </div>
         <button className="icon-button" onClick={() => setSettingsOpen(true)} aria-label="Open settings"><Settings size={19} /></button>
@@ -416,12 +416,13 @@ export default function Home() {
         <div className="sidebar-divider" />
         <div className="sidebar-label">Quick actions</div>
         <button className="side-link" onClick={() => prefill('Review this code for security vulnerabilities:\n\n')}><Zap size={16} /> Review code</button>
+        <button className="side-link" onClick={() => { go('chat'); setNotice('Security analysis tools are available through the chat composer.') }}><ShieldCheck size={16} /> Security analysis</button>
         <button className="side-link" onClick={() => prefill('Create a defensive incident response plan for: ')}><ShieldCheck size={16} /> Incident plan</button>
         <button className="side-link" onClick={() => { runScan(); setMobileNav(false) }} disabled={scanning}><Play size={16} /> Run scan</button>
         <div className="side-spacer" />
         <button className="side-link" onClick={() => { setSettingsOpen(true); setMobileNav(false) }}><SlidersHorizontal size={16} /> Harness settings</button>
         <button className="mode-card" onClick={toggleExpert} role="switch" aria-checked={expert}><Sparkles size={16} /><span><strong>Expert mode</strong><small>{expert ? 'Deep analysis enabled' : 'Standard analysis'}</small></span><span className={expert ? 'switch on' : 'switch'} /></button>
-        <div className="secure-note"><KeyRound size={15} /><span>{desktop ? 'Your OpenRouter key is encrypted with your macOS Keychain and only sent to OpenRouter.' : keyRemembered ? 'Your OpenRouter key is remembered unencrypted in this browser and only forwarded to OpenRouter.' : 'Your OpenRouter key stays in this browser session and is only forwarded to OpenRouter.'}</span></div>
+        <div className="secure-note"><KeyRound size={15} /><span>{desktop ? 'Your OpenRouter key is encrypted with your macOS Keychain and only sent to OpenRouter.' : keyRemembered ? 'Your OpenRouter key is remembered unencrypted in this browser and only forwarded to OpenRouter.' : 'Your OpenRouter key stays in this browser session and is only forwarded to OpenRouter.'} AI messages go to OpenRouter.</span></div>
       </aside>
 
       <section className={view === 'chat' ? 'main chat-view' : 'main'} id="main-content">
@@ -499,7 +500,7 @@ export default function Home() {
           {view === 'tools' && <Tools runs={runs} selectedRun={selectedRun} setSelectedRun={setSelectedRun} activeTool={activeTool} setActiveTool={setActiveTool} onRun={(tool, text) => void runTool(tool, text)} onStop={() => toolAbort.current?.abort()} running={toolRunning} hasKey={!!apiKey} onNeedKey={() => { setSettingsOpen(true); setNotice('Add your OpenRouter key to run tools.') }} />}
           {view === 'runs' && <Runs runs={runs} onOpen={(run) => { setActiveTool(run.toolKey); setSelectedRun(run.id); go('tools') }} onDelete={(id) => setRuns((items) => items.filter((run) => run.id !== id))} onClear={() => setRuns([])} />}
           {view === 'artifacts' && <Artifacts runs={runs} messages={messages} saved={savedArtifacts} onSave={(artifact) => { setSavedArtifacts((items) => [artifact, ...items]); setNotice('Artifact saved.') }} onDelete={(id) => setSavedArtifacts((items) => items.filter((item) => item.id !== id))} />}
-          {view === 'models' && <Models models={models} live={liveModels} model={model} expert={expert} hasKey={!!apiKey} loading={loadingModels} onChoose={(id) => { chooseModel(id); setNotice(`Now using ${id}.`) }} onLoad={() => (apiKey ? void loadModels() : setSettingsOpen(true))} />}
+          {view === 'models' && <Models models={models} live={liveModels} model={model} expert={expert} hasKey={!!apiKey} loading={loadingModels} onChoose={(id) => { chooseModel(id); setNotice(`Now using ${id}.`) }} onLoad={() => void loadModels()} />}
           {view === 'workspace' && <Workspace files={files} onAdd={(added, skipped) => { setFiles((items) => [...items, ...added]); setNotice(`${added.length} file${added.length === 1 ? '' : 's'} imported${skipped ? `, ${skipped} skipped` : ''}.`); if (added.length) logEvent('file', `${added.length} workspace file${added.length === 1 ? '' : 's'} imported`) }} onClear={() => setFiles([])} onScan={() => go('secrets')} onAsk={askWith} />}
           {view === 'secrets' && <Secrets files={files} onAsk={askWith} onScanned={(count) => logEvent('secret', `Secrets scan found ${count} match${count === 1 ? '' : 'es'}`)} onAddFindings={(added) => { setFindings((items) => [...added, ...items]); setNotice(`${added.length} finding${added.length === 1 ? '' : 's'} added.`); logEvent('finding', `${added.length} secret finding${added.length === 1 ? '' : 's'} added`) }} />}
           {view === 'diagnostics' && <Diagnostics />}
@@ -540,10 +541,11 @@ export default function Home() {
             </details>
             <TranscriptTools messages={messages} onBusyChange={setTranscriptBusy} disabled={sending} onImport={(imported) => { setMessages(imported); setInput(''); setNotice('Transcript imported. Nothing was sent to a model.') }} />
             <div className="composer glass">
+              <button type="button" className="icon-button" aria-label="Attach files or GitHub repository" title="Attach files or GitHub repository" onClick={() => { const drawer = document.querySelector<HTMLDetailsElement>('.scope-drawer'); const panel = document.getElementById('shared-source-context') as HTMLDetailsElement | null; if (drawer) drawer.open = true; if (panel) { panel.open = true; panel.scrollIntoView({ block: 'nearest' }) } }}><Paperclip size={17} /></button>
               <textarea ref={composerRef} aria-label="Message OmniForge AI" value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) { event.preventDefault(); void sendMessage() } }} placeholder="Message OmniForge AI…" rows={1} />
               {sending ? <button className="send-button stop" onClick={stop} aria-label="Stop response"><Square size={14} fill="currentColor" /></button> : <button className="send-button" onClick={() => void sendMessage()} disabled={!input.trim()} aria-label="Send message"><Send size={18} /></button>}
             </div>
-            <p className="composer-hint"><span className="live-dot" /> {selected?.name || model} <span>·</span> {expert ? 'Expert mode' : 'Standard mode'}<span className="hint-shortcut">Enter to send · Shift ⏎ new line</span></p>
+            <p className="composer-hint"><span className="live-dot" /> {selected?.name || model} <span>·</span> {expert ? 'Expert mode' : 'Standard mode'} <span>·</span> Via OpenRouter<span className="hint-shortcut">Enter to send · Shift ⏎ new line</span></p>
           </div>
         </>}
       </section>
@@ -564,8 +566,8 @@ export default function Home() {
       else if (entry.id === 'theme') updateTheme(document.documentElement.dataset.theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'light' : 'dark')
     }} />}
 
-    {settingsOpen && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSettingsOpen(false) }}>
-      <section className="settings-modal glass-pop" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    {settingsOpen && <WorkspaceDialog onClose={() => setSettingsOpen(false)}>
+      <section className="settings-modal glass-pop">
         <div className="modal-header"><div><p className="eyebrow">WORKSPACE PREFERENCES</p><h2 id="settings-title">Make it yours</h2><p>{desktop ? 'Your key is encrypted with your macOS Keychain on this Mac.' : 'Your key is stored only in this browser session.'}</p></div><button className="icon-button" onClick={() => setSettingsOpen(false)} aria-label="Close settings"><X size={18} /></button></div>
         <form onSubmit={(event) => { event.preventDefault(); const key = saveKey(keyDraft); if (key) void loadModels(key) }}>
           <label htmlFor="api-key">OpenRouter API key</label>
@@ -578,9 +580,9 @@ export default function Home() {
         </div>
         <label className="toggle-row"><span><strong>Compact mode</strong><small>Fit more conversation on screen</small></span><input type="checkbox" checked={compact} onChange={(event) => { setCompact(event.target.checked); write('local', 'omniforge-compact', String(event.target.checked)) }} /></label>
         <label className="toggle-row"><span><strong>Expert mode</strong><small>Deeper analysis with weakness classes and tests</small></span><input type="checkbox" checked={expert} onChange={toggleExpert} /></label>
-        <p className="settings-help">Get a key at <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer">openrouter.ai/keys</a>. The key is sent only to this app&apos;s server routes, which forward it to OpenRouter. It is never embedded in the page.</p>
+        <p className="settings-help">Get a key at <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer">openrouter.ai/keys</a>. The key is sent only to this app&apos;s server routes, which forward it to OpenRouter. It is never embedded in the page. Messages are processed by OpenRouter and your selected model provider.</p>
       </section>
-    </div>}
+    </WorkspaceDialog>}
   </main>
 }
 
