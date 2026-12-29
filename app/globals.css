@@ -789,3 +789,8 @@ input[type=range] { accent-color: var(--accent) }
 .scope-drawer { margin-bottom: 8px; max-height: 38vh; overflow: auto; font-size: 13px }
 .scope-drawer > summary { cursor: pointer; color: var(--muted); font-size: 12px; font-weight: 600; padding: 4px }
 .scope-check { display: flex; gap: 10px; align-items: center; min-height: 36px; font-size: 13px }
+
+/* v0 mobile input behaviour */
+@media (max-width: 760px) { input:not([type=checkbox]):not([type=range]), textarea, select { font-size: 16px !important } }
+button { touch-action: manipulation }
+button, a, input, textarea, select, summary { -webkit-tap-highlight-color: transparent }
