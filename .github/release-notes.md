@@ -1,43 +1,48 @@
-<!-- release-version: 0.1.24 -->
+<!-- release-version: 0.17.0 -->
+
+<!-- release-section: highlights:start -->
 
 ## Highlights
 
-- Start the preview findings service directly with
-  `codex-security serve [--port PORT]`, without Docker or an internal package
-  path. The command reuses the existing service, state, and shutdown behavior;
-  `--port` overrides `PORT`, and port `0` selects a free port. See
-  [running without Docker](https://github.com/openai/codex-security/blob/npm-v0.1.24/sdk/typescript/README.md#running-without-docker).
-- Observe durable Deep Scan progress from the SDK with the optional
-  `onDeepProgress({ completed, active, maximum })` callback. Updates report
-  changed completed and active independent-review counts without blocking the
-  scan. See
-  [SDK scan options](https://github.com/openai/codex-security/blob/npm-v0.1.24/sdk/typescript/README.md#sdk-configuration-and-scan-options).
-- Make stopped-result handling explicit and stable. Read, list, and export
-  operations no longer publish late retained results as a side effect; the app
-  reports when recovery is needed and can recover validated results on request.
-  See
-  [stopped result recovery](https://github.com/openai/codex-security/blob/npm-v0.1.24/plugins/codex-security/references/scan-contract.md#stopped-result-recovery).
-- Include changed PowerShell `.ps1` files in diff-scan inventories and remove a
-  conflicting reporting rule so valid internal attack paths remain eligible for
-  review. Nested Deep Scan workers now also receive an explicitly configured
-  OpenAI provider credential through the plugin's existing environment boundary.
-- Improve Windows reliability by preserving case-insensitive `CODEX_HOME`
-  entries and repository paths from ordinary PowerShell activity, and by
-  retrying credential snapshots when a descendant file disappears during ACL
-  inspection. Existing path-safety and permission failures remain fatal.
+`cs patch --mode multi-pass` now applies the best reviewed patch even if every candidate scores below 7/10. The CLI shows the score and the judge’s full feedback in the terminal and in draft pull or merge requests. The [multi-pass skill](https://github.com/openai/codex-security/blob/npm-v0.17.0/docs/multi-pass.md#propose-a-patch-in-the-plugin) returns the reviewed diff and leaves your checkout unchanged.
+
+- **Saved findings.** Run `cs findings show OCCURRENCE_ID` in a terminal to preview the validation method, outcome, evidence and limitations. Check the scan report for the full details.
+- **Dependency investigations.** Validation instructions now tell agents to follow multiline imports and distinguish runtime aliases from type-only imports. Resuming an investigation preserves pending service lookups and the project each file belongs to.
+- **Finding evidence.** Standard and Deep scans now ask reviewers to trace distinct inputs to the same operation, verify each claimed effect and flag unresolved parser behavior in the report. A grouped finding should explain how each input reaches the reported effect.
+- **Scan scope and recovery.** New local scans recognize exclusions when the same file has a different spelling on disk. Deep Scan respects Git ignore rules in selected directories and preserves worker errors during recovery. Stopped scans retain findings with non-Latin identifiers.
+- **Progress and cost.** Worker events count once as saved logs catch up. Component costs use recorded usage, and token totals too large to report accurately are omitted.
+
+<details>
+<summary>How version checks changed for NuGet, RubyGems and Packagist</summary>
+
+`cs validate` now uses each ecosystem’s version rules to check OSV advisory ranges and lists of affected releases.
+
+**Before and after.** In this example, the OSV advisory saved in `run.sqlite` covers every release of `NuGet:Example.Codec` before `6.0.0`. The command is unchanged.
+
+```sh
+echo '{"package":"NuGet:Example.Codec","version":"6.0.0-rc.1"}' |
+  cs validate session is-version-affected --state run.sqlite --json-stdin
+```
+
+| Version checked | `affected` in 0.16.0  | `affected` in 0.17.0 |
+| --------------- | --------------------- | -------------------- |
+| `6.0.0-rc.1`    | `null` (inconclusive) | `true`               |
+| `6.0.0`         | `null` (inconclusive) | `false`              |
+
+To assess exposure, verify which build ran and whether your application can reach the vulnerable code.
+
+</details>
+
+<!-- release-section: highlights:end -->
+
+<!-- release-section: upgrades:start -->
 
 ## Upgrade notes
 
-- The findings API and dashboard still have no built-in authentication.
-  `codex-security serve` binds to loopback by default; keep it local or place it
-  behind an authenticated TLS proxy before sharing access. Python is still
-  required, and nonempty imports still require an embeddings API credential.
-- Stopped-scan recovery is now explicit. App clients should check
-  `resultsRecoveryNeeded` and request recovery when they want validated late
-  results republished. Canceled scans remain immutable and cannot use this
-  recovery path.
-- `onDeepProgress.maximum` is the configured independent-review cap, not a
-  percentage denominator. The SDK polls the durable projection only when the
-  callback is supplied.
+**Breaking change for multi-pass automation.** In 0.16.0, the CLI withheld patches below 7/10. In 0.17.0, `accepted` can include a lower score. If your workflow depends on the old threshold, run [multi-pass patching](https://github.com/openai/codex-security/blob/npm-v0.17.0/sdk/typescript/docs/cli.md#choose-a-patch-mode) in a clean, disposable checkout with `--json` and omit `--create-pr`. Check each accepted patch’s `score` and `feedback` before keeping or publishing the edits. To review a diff before applying it, use the plugin skill or the [resumable workflow](https://github.com/openai/codex-security/blob/npm-v0.17.0/sdk/typescript/docs/hosted-remediation.md#resumable-patches).
 
-The categorized list below contains the individual changes.
+- **Validation in CI.** Package reports distinguish a `blocked` investigation from `pending` checks that never started. Treat both as unresolved. The blocked advisory shows the reason and, when available, the affected scope and evidence.
+- **Automated patches.** `cs patch --create-pr` stops before pushing if GitHub or GitLab returns incomplete review data or a full page of 100 results without a match for the source project and commit. Inspect the branch’s open pull or merge requests before publishing the saved commit manually.
+- **GitHub Enterprise Server.** If you use `GH_ENTERPRISE_TOKEN` or `GITHUB_ENTERPRISE_TOKEN` for [draft patch reviews](https://github.com/openai/codex-security/blob/npm-v0.17.0/sdk/typescript/docs/cli.md#create-or-resume-a-draft-pull-request), set `GH_HOST` to the push host and HTTPS port or use a host-qualified `GH_REPO`.
+
+<!-- release-section: upgrades:end -->

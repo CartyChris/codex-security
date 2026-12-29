@@ -33,8 +33,14 @@
   ],
   "exclude": [
     "node_modules",
-    "plugins/codex-security/mcp-app/**/*.ts",
-    "sdk/typescript/**/*.ts",
-    "sdk/typescript/**/*.tsx"
+    "sdk",
+    "plugins",
+    "evals",
+    "examples",
+    "github-action",
+    "docs",
+    "docker",
+    ".github",
+    "desktop"
   ]
 }
