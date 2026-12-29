@@ -386,7 +386,7 @@ export default function Home() {
           <div className="nav-group"><div className="sidebar-label">Source review</div>
             <Link className="side-link" href="/lab"><FlaskConical size={16} />Security lab</Link>
             <Link className="side-link" href="/tools"><Microscope size={16} />Investigation tools</Link>
-            <Link className="side-link" href="/account"><CircleUser size={16} />Account & GitHub</Link>
+            {!desktop && <Link className="side-link" href="/account"><CircleUser size={16} />Account & GitHub</Link>}
           </div></nav>
         <div className="sidebar-divider" />
         <div className="sidebar-label">Quick actions</div>
