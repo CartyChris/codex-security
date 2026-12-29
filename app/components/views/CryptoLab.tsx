@@ -63,7 +63,7 @@ export function CryptoLab({ files, onAsk, onOpenTool, onAddFindings }: Props) {
 
   function backup() {
     const data: Record<string, string> = {}
-    for (let i = 0; i < localStorage.length; i++) { const key = localStorage.key(i)!; if (key.startsWith('omniforge-')) data[key] = localStorage.getItem(key)! }
+    for (let i = 0; i < localStorage.length; i++) { const key = localStorage.key(i)!; if (key.startsWith('omniforge-') && key !== 'omniforge-saved-api-key') data[key] = localStorage.getItem(key)! }
     return run(async () => { download('omniforge-backup.omni', await encryptBytes(utf8(JSON.stringify(data)), pass)); setOut(`Encrypted ${Object.keys(data).length} saved items. API keys are not included.`) })
   }
   function restore() {
@@ -71,7 +71,7 @@ export function CryptoLab({ files, onAsk, onOpenTool, onAddFindings }: Props) {
     return run(async () => {
       const data = JSON.parse(new TextDecoder().decode(await decryptBytes(new Uint8Array(await file.arrayBuffer()), pass))) as Record<string, string>
       if (!window.confirm('Replace the harness data saved in this browser with this backup?')) return
-      Object.entries(data).forEach(([key, value]) => { if (key.startsWith('omniforge-') && typeof value === 'string') localStorage.setItem(key, value) })
+      Object.entries(data).forEach(([key, value]) => { if (key.startsWith('omniforge-') && key !== 'omniforge-saved-api-key' && typeof value === 'string') localStorage.setItem(key, value) })
       window.location.reload()
     })
   }

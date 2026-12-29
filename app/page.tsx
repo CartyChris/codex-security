@@ -12,6 +12,11 @@ import { streamChat } from './lib/ai'
 import Link from 'next/link'
 import WorkspaceWelcome from '../components/workspace-welcome'
 import TranscriptTools from '../components/transcript-tools'
+import { useWorkspace } from '../components/connected-workspace'
+import WorkspaceContextPanel from '../components/workspace-context-panel'
+import ExecutionFeed from '../components/execution-feed'
+import PatchApprovals from '../components/patch-approvals'
+import { useAssessment } from '../components/use-assessment'
 import { CryptoLab } from './components/views/CryptoLab'
 import { tools, toolPrompt, type Tool } from './lib/tools'
 import { initialCoverage, type ControlStatus } from './lib/security-data'
@@ -90,7 +95,15 @@ export default function Home() {
   const [keyDraft, setKeyDraft] = useState('')
   const [model, setModel] = useState(starterModels[0].id)
   const [models, setModels] = useState<Model[]>(starterModels)
-  const [messages, setMessages] = useState<Message[]>([])
+  // The conversation lives in the shared workspace so the orchestrator and lab see it too.
+  const { state: shared, update: updateShared } = useWorkspace()
+  const assess = useAssessment()
+  const messages = shared.messages as Message[]
+  const setMessages = useCallback((next: Message[] | ((items: Message[]) => Message[])) => updateShared((current) => ({ ...current, messages: typeof next === 'function' ? next(current.messages as Message[]) : next })), [updateShared])
+  const [shareSources, setShareSources] = useState(false)
+  const [allowTools, setAllowTools] = useState(true)
+  const [keyRemembered, setKeyRemembered] = useState(false)
+  useEffect(() => { setShareSources(false) }, [shared.files, shared.include, shared.exclude])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [modelOpen, setModelOpen] = useState(false)
@@ -110,10 +123,12 @@ export default function Home() {
   const [desktop, setDesktop] = useState(false)
 
   useEffect(() => {
-    const key = read('session', 'omniforge-openrouter-key') || ''
+    const remembered = read('local', 'omniforge-saved-api-key')
+    setKeyRemembered(!!remembered)
+    const key = read('session', 'omniforge-openrouter-key') || remembered || ''
     setApiKey(key); setKeyDraft(key)
     setModel(read('session', 'omniforge-model') || starterModels[0].id)
-    try { const saved = JSON.parse(read('session', 'omniforge-chat') || '[]'); if (Array.isArray(saved)) setMessages(saved) } catch { /* ignore corrupt history */ }
+    try { const saved = JSON.parse(read('session', 'omniforge-chat') || '[]'); if (Array.isArray(saved) && saved.length) setMessages((current) => (current.length ? current : saved)) } catch { /* ignore corrupt history */ }
     setTheme((read('local', 'omniforge-theme') as Theme) || 'system')
     setAccent(read('local', 'omniforge-accent') || 'violet')
     setCompact(read('local', 'omniforge-compact') === 'true')
@@ -293,6 +308,7 @@ export default function Home() {
     if (!content || sending || transcriptBusy) return
     setView('chat')
     if (!apiKey.trim()) { setInput(content); setSettingsOpen(true); setNotice('Add your OpenRouter key in Settings to start chatting.'); return }
+    if (shared.files.length && !shareSources) { setInput(content); setNotice('Confirm that you may share the attached source scope before sending it to AI.'); return }
     const next: Message[] = [...prior, { role: 'user', content }]
     setMessages([...next, { role: 'assistant', content: '' }]); setInput(''); setSending(true); setNotice('')
     logEvent('chat', `AI analyst asked: ${content.slice(0, 60)}${content.length > 60 ? '…' : ''}`)
@@ -304,7 +320,12 @@ export default function Home() {
       return copy
     })
     try {
-      await streamChat({ apiKey: apiKey.trim(), model, expert, messages: next.map(({ role, content }) => ({ role, content })), signal: controller.signal, onUpdate: (text, error) => update({ content: text, error }) })
+      const turns = next.map(({ role, content }) => ({ role, content }))
+      // With a source scope or investigation tools, use the assessment route (tools, telemetry, patch proposals).
+      if (shared.files.length || allowTools) {
+        const answer = await assess({ apiKey: apiKey.trim(), model, actor: 'AI chat', expert, messages: turns, allowTools, signal: controller.signal, onText: (partial) => update({ content: partial }) })
+        update({ content: answer })
+      } else await streamChat({ apiKey: apiKey.trim(), model, expert, messages: turns, signal: controller.signal, onUpdate: (text, error) => update({ content: text, error }) })
     } catch (error) {
       if (controller.signal.aborted) update({ error: undefined })
       else update({ error: error instanceof Error ? error.message : 'Network error. Try again.' })
@@ -334,6 +355,8 @@ export default function Home() {
     const key = value.trim()
     setApiKey(key); setKeyDraft(key); write('session', 'omniforge-openrouter-key', key)
     void desktopBridge()?.setKey(key)
+    if (!key) { try { localStorage.removeItem('omniforge-saved-api-key') } catch { /* storage unavailable */ }; setKeyRemembered(false) }
+    else if (read('local', 'omniforge-saved-api-key')) write('local', 'omniforge-saved-api-key', key)
     setNotice(key ? 'Key saved for this browser session.' : 'Key cleared.')
     return key
   }
@@ -386,6 +409,7 @@ export default function Home() {
           <div className="nav-group"><div className="sidebar-label">Source review</div>
             <Link className="side-link" href="/lab"><FlaskConical size={16} />Security lab</Link>
             <Link className="side-link" href="/tools"><Microscope size={16} />Investigation tools</Link>
+            <Link className="side-link" href="/orchestrator"><Bot size={16} />AI orchestrator</Link>
             {!desktop && <Link className="side-link" href="/account"><CircleUser size={16} />Account & GitHub</Link>}
           </div></nav>
         <div className="sidebar-divider" />
@@ -396,7 +420,7 @@ export default function Home() {
         <div className="side-spacer" />
         <button className="side-link" onClick={() => { setSettingsOpen(true); setMobileNav(false) }}><SlidersHorizontal size={16} /> Harness settings</button>
         <button className="mode-card" onClick={toggleExpert} role="switch" aria-checked={expert}><Sparkles size={16} /><span><strong>Expert mode</strong><small>{expert ? 'Deep analysis enabled' : 'Standard analysis'}</small></span><span className={expert ? 'switch on' : 'switch'} /></button>
-        <div className="secure-note"><KeyRound size={15} /><span>{desktop ? 'Your OpenRouter key is encrypted with your macOS Keychain and only sent to OpenRouter.' : 'Your OpenRouter key stays in this browser session and is only forwarded to OpenRouter.'}</span></div>
+        <div className="secure-note"><KeyRound size={15} /><span>{desktop ? 'Your OpenRouter key is encrypted with your macOS Keychain and only sent to OpenRouter.' : keyRemembered ? 'Your OpenRouter key is remembered unencrypted in this browser and only forwarded to OpenRouter.' : 'Your OpenRouter key stays in this browser session and is only forwarded to OpenRouter.'}</span></div>
       </aside>
 
       <section className={view === 'chat' ? 'main chat-view' : 'main'} id="main-content">
@@ -505,6 +529,14 @@ export default function Home() {
             <div ref={endRef} />
           </div>
           <div className="composer-wrap">
+            <details className="scope-drawer" open={shared.files.length > 0 || shared.patches.length > 0 || undefined}>
+              <summary>Shared scope, tools & approvals{shared.files.length ? ` · ${shared.files.length} files` : ''}</summary>
+              <WorkspaceContextPanel compact />
+              <ExecutionFeed />
+              {shared.patches.length > 0 && <PatchApprovals />}
+              {shared.files.length > 0 && <label className="scope-check"><input type="checkbox" checked={shareSources} onChange={(event) => setShareSources(event.target.checked)} />I am authorized to share this source scope with the selected AI model.</label>}
+              <label className="scope-check"><input type="checkbox" checked={allowTools} onChange={(event) => setAllowTools(event.target.checked)} />Auto-approve read-only source checks and investigation tools (needs a model that supports tools)</label>
+            </details>
             <TranscriptTools messages={messages} onBusyChange={setTranscriptBusy} disabled={sending} onImport={(imported) => { setMessages(imported); setInput(''); setNotice('Transcript imported. Nothing was sent to a model.') }} />
             <div className="composer glass">
               <textarea ref={composerRef} aria-label="Message OmniForge AI" value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) { event.preventDefault(); void sendMessage() } }} placeholder="Message OmniForge AI…" rows={1} />
