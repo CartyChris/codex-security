@@ -341,7 +341,7 @@ export default function Home() {
   function updateTheme(value: Theme) { setTheme(value); write('local', 'omniforge-theme', value) }
 
   const meta = view === 'chat' ? null : viewMeta[view]
-  const title = view === 'overview' ? `${greeting()}, Chris.` : meta?.title
+  const title = view === 'overview' ? `${greeting()}.` : meta?.title
   const subtitle = view === 'findings' ? `${openFindings.length} open · ${findings.length - openFindings.length} resolved` : meta?.subtitle
   const liveModels = models !== starterModels
   const badge = (id: View) => id === 'findings' ? openFindings.length : id === 'remediation' ? findings.filter((finding) => finding.status === 'doing').length : id === 'runs' ? runs.length : id === 'workspace' ? files.length : 0
