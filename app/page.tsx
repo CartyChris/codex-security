@@ -85,6 +85,7 @@ export default function Home() {
   const [coverage, setCoverage] = useState<string[]>(initialCoverage)
   const [controls, setControls] = useState<Record<string, ControlStatus>>({})
   const [activeTool, setActiveTool] = useState<string | null>(null)
+  const [selectedRun, setSelectedRun] = useState<string | null>(null)
   const [toolRunning, setToolRunning] = useState(false)
   const toolAbort = useRef<AbortController | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -495,8 +496,8 @@ export default function Home() {
           {view === 'remediation' && <Remediation findings={findings} onMove={moveFinding} onAdd={(finding) => { setFindings((items) => [finding, ...items]); logEvent('finding', `Ticket created: ${finding.title}`) }} onAsk={askAbout} />}
           {view === 'attack' && <AttackMap findings={findings} coverage={coverage} onToggle={(id) => setCoverage((items) => (items.includes(id) ? items.filter((item) => item !== id) : [...items, id]))} onAsk={askWith} />}
           {view === 'compliance' && <Compliance overrides={controls} onSet={(key, status) => setControls((items) => ({ ...items, [key]: status }))} onAsk={askWith} />}
-          {view === 'tools' && <Tools runs={runs} activeTool={activeTool} setActiveTool={setActiveTool} onRun={(tool, text) => void runTool(tool, text)} onStop={() => toolAbort.current?.abort()} running={toolRunning} hasKey={!!apiKey} onNeedKey={() => { setSettingsOpen(true); setNotice('Add your OpenRouter key to run tools.') }} />}
-          {view === 'runs' && <Runs runs={runs} onOpen={(run) => { setActiveTool(run.toolKey); go('tools') }} onDelete={(id) => setRuns((items) => items.filter((run) => run.id !== id))} onClear={() => setRuns([])} />}
+          {view === 'tools' && <Tools runs={runs} selectedRun={selectedRun} setSelectedRun={setSelectedRun} activeTool={activeTool} setActiveTool={setActiveTool} onRun={(tool, text) => void runTool(tool, text)} onStop={() => toolAbort.current?.abort()} running={toolRunning} hasKey={!!apiKey} onNeedKey={() => { setSettingsOpen(true); setNotice('Add your OpenRouter key to run tools.') }} />}
+          {view === 'runs' && <Runs runs={runs} onOpen={(run) => { setActiveTool(run.toolKey); setSelectedRun(run.id); go('tools') }} onDelete={(id) => setRuns((items) => items.filter((run) => run.id !== id))} onClear={() => setRuns([])} />}
           {view === 'artifacts' && <Artifacts runs={runs} messages={messages} saved={savedArtifacts} onSave={(artifact) => { setSavedArtifacts((items) => [artifact, ...items]); setNotice('Artifact saved.') }} onDelete={(id) => setSavedArtifacts((items) => items.filter((item) => item.id !== id))} />}
           {view === 'models' && <Models models={models} live={liveModels} model={model} expert={expert} hasKey={!!apiKey} loading={loadingModels} onChoose={(id) => { chooseModel(id); setNotice(`Now using ${id}.`) }} onLoad={() => (apiKey ? void loadModels() : setSettingsOpen(true))} />}
           {view === 'workspace' && <Workspace files={files} onAdd={(added, skipped) => { setFiles((items) => [...items, ...added]); setNotice(`${added.length} file${added.length === 1 ? '' : 's'} imported${skipped ? `, ${skipped} skipped` : ''}.`); if (added.length) logEvent('file', `${added.length} workspace file${added.length === 1 ? '' : 's'} imported`) }} onClear={() => setFiles([])} onScan={() => go('secrets')} onAsk={askWith} />}
