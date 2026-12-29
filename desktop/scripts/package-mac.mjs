@@ -3,8 +3,8 @@
 //   ELECTRON_ZIP_DIR=<dir> uses Electron release zips already downloaded to <dir>.
 //   --platform=linux builds a Linux copy of the same app, used to smoke-test the shell off a Mac.
 import { execFileSync } from 'node:child_process'
-import { existsSync, rmSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { cpSync, existsSync, readdirSync, readlinkSync, rmSync } from 'node:fs'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { packager } from '@electron/packager'
 
@@ -35,10 +35,22 @@ const appPaths = await packager({
   overwrite: true,
   ...(process.env.ELECTRON_ZIP_DIR ? { electronZipDir: process.env.ELECTRON_ZIP_DIR } : {}),
   prune: true,
-  extraResource: [join(desktop, 'server')],
   ignore: [/^\/server($|\/)/, /^\/dist($|\/)/, /^\/scripts($|\/)/, /^\/build($|\/)/, /^\/README\.md$/],
   extendInfo: { NSHumanReadableCopyright: 'OmniForge Cyber AI security harness', LSMinimumSystemVersion: '12.0' },
 })
+
+// The server is copied here rather than through the packager's extraResource option, which rewrites
+// its relative links to absolute paths on the build machine, so the app cannot find its modules.
+function addServer(resources) {
+  const server = join(resources, 'server')
+  cpSync(join(desktop, 'server'), server, { recursive: true, verbatimSymlinks: true })
+  for (const entry of readdirSync(server, { recursive: true, withFileTypes: true })) {
+    if (!entry.isSymbolicLink()) continue
+    const link = join(entry.parentPath, entry.name)
+    const target = readlinkSync(link)
+    if (isAbsolute(target) || relative(server, resolve(dirname(link), target)).startsWith('..')) throw new Error(`Link leaves the app bundle: ${link} -> ${target}`)
+  }
+}
 
 function adHocSign(appPath) {
   if (process.platform === 'darwin') {
@@ -50,6 +62,7 @@ function adHocSign(appPath) {
 }
 
 for (const out of appPaths) {
+  addServer(platform === 'darwin' ? join(out, 'OmniForge.app', 'Contents', 'Resources') : join(out, 'resources'))
   if (platform !== 'darwin') {
     console.log(`Built ${out}`)
     continue
