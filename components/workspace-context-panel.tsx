@@ -31,7 +31,7 @@ export default function WorkspaceContextPanel({ compact = false }: { compact?: b
     {state.githubScope && <small>Repository: {state.githubScope.repository} · {state.githubScope.commit}</small>}
     {state.files.length > 0 && <details><summary>Source inventory</summary>{state.files.map(f => <div key={f.path} className={styles.file}>{f.path}</div>)}</details>}
     <label className={styles.check}><input type="checkbox" checked={persistent} onChange={e => persist(e.target.checked)} />Save sources, chat, reports and events in this browser without an account</label>
-    <small>{persistent ? 'Sensitive data is saved unencrypted on this device. Disable to delete the saved workspace copy.' : 'Memory only: refreshing clears workspace history. Appearance settings remain separate.'} Account-based private snapshots and transcript storage remain available in the lab and conversation tools.</small>
+    <small>{persistent ? 'Sensitive data is saved unencrypted on this device. Disable to delete the saved workspace copy.' : 'Memory only: refreshing clears shared files, events, and patches. This tab keeps your chat.'} Account-based private snapshots and transcript storage remain available in the lab and conversation tools.</small>
     <p role="status">{storageError || notice}</p>
   </div></details>
 }

@@ -7,16 +7,17 @@ import { toolCategories, tools, type Tool, type ToolCategory } from '../../lib/t
 import { extractCodeBlocks, uid, type Artifact, type Message, type Run } from '../../lib/harness'
 
 // ---------- Security tools ----------
-type ToolsProps = { runs: Run[]; activeTool: string | null; setActiveTool: (key: string | null) => void; onRun: (tool: Tool, input: string) => void; onStop: () => void; running: boolean; hasKey: boolean; onNeedKey: () => void }
+type ToolsProps = { runs: Run[]; activeTool: string | null; setActiveTool: (key: string | null) => void; onRun: (tool: Tool, input: string) => void; onStop: () => void; running: boolean; hasKey: boolean; onNeedKey: () => void; selectedRun: string | null; setSelectedRun: (id: string | null) => void }
 
-export function Tools({ runs, activeTool, setActiveTool, onRun, onStop, running, hasKey, onNeedKey }: ToolsProps) {
+export function Tools({ runs, activeTool, setActiveTool, onRun, onStop, running, hasKey, onNeedKey, selectedRun, setSelectedRun }: ToolsProps) {
   const [category, setCategory] = useState<ToolCategory | 'all'>('all')
   const [query, setQuery] = useState('')
-  const [input, setInput] = useState('')
+  const [input, setInput] = useState(() => runs.find((run) => run.id === selectedRun)?.input || '')
   const tool = tools.find((item) => item.key === activeTool)
   const visible = tools.filter((item) => (category === 'all' || item.category === category) && `${item.title} ${item.desc} ${item.mode}`.toLowerCase().includes(query.trim().toLowerCase()))
   const toolRuns = runs.filter((run) => run.toolKey === activeTool)
-  const latest = toolRuns[0]
+  const shown = toolRuns.find((run) => run.id === selectedRun) || toolRuns[0]
+  const others = toolRuns.filter((run) => run !== shown)
 
   if (tool) return <div className="stack">
     <button className="ghost back" onClick={() => setActiveTool(null)}><ArrowLeft size={15} /> All tools</button>
@@ -26,19 +27,19 @@ export function Tools({ runs, activeTool, setActiveTool, onRun, onStop, running,
         <textarea className="runner-input" value={input} onChange={(event) => setInput(event.target.value)} placeholder={tool.placeholder} rows={9} aria-label={`${tool.title} input`} />
         <div className="detail-actions">
           {running ? <button className="primary small" onClick={onStop}><Square size={13} fill="currentColor" /> Stop</button>
-            : <button className="primary small" disabled={!input.trim()} onClick={() => (hasKey ? onRun(tool, input) : onNeedKey())}><Play size={14} fill="currentColor" /> {tool.action}</button>}
+            : <button className="primary small" disabled={!input.trim()} onClick={() => { if (!hasKey) return onNeedKey(); setSelectedRun(null); onRun(tool, input) }}><Play size={14} fill="currentColor" /> {tool.action}</button>}
           <button className="secondary-button" onClick={() => setInput('')} disabled={!input}>Clear</button>
           {!hasKey && <span className="hint">Add your OpenRouter key in Settings to run tools.</span>}
         </div>
-        {latest && <div className="run-output">
-          <div className="run-meta"><span className={`run-status ${latest.status}`}>{latest.status}</span><span>{latest.model}</span><span>{new Date(latest.started).toLocaleTimeString()}</span>{latest.output && <CopyButton text={latest.output} />}</div>
-          {latest.output ? <Markdown text={latest.output} /> : latest.status === 'running' && <p className="typing">Working<span>.</span><span>.</span><span>.</span></p>}
-          {latest.error && <div className="message-error"><XCircle size={15} /><span>{latest.error}</span></div>}
+        {shown && <div className="run-output">
+          <div className="run-meta"><span className={`run-status ${shown.status}`}>{shown.status}</span><span>{shown.model}</span><span>{new Date(shown.started).toLocaleTimeString()}</span>{shown.output && <CopyButton text={shown.output} />}</div>
+          {shown.output ? <Markdown text={shown.output} /> : shown.status === 'running' && <p className="typing">Working<span>.</span><span>.</span><span>.</span></p>}
+          {shown.error && <div className="message-error"><XCircle size={15} /><span>{shown.error}</span></div>}
         </div>}
       </section>
       <section className="panel">
-        <div className="panel-head"><div><h2>Previous runs</h2><p>{toolRuns.length} saved for this tool</p></div></div>
-        {toolRuns.slice(1).map((run) => <button key={run.id} className="run-row" onClick={() => setInput(run.input)}><span className={`run-status ${run.status}`}>{run.status}</span><span className="run-row-text">{run.input.slice(0, 90)}</span><RotateCcw size={13} /></button>)}
+        <div className="panel-head"><div><h2>Other runs</h2><p>{toolRuns.length} saved for this tool</p></div></div>
+        {others.map((run) => <button key={run.id} className="run-row" title="Show this run" onClick={() => { setSelectedRun(run.id); setInput(run.input) }}><span className={`run-status ${run.status}`}>{run.status}</span><span className="run-row-text">{run.input.slice(0, 90)}</span><RotateCcw size={13} /></button>)}
         {toolRuns.length < 2 && <p className="muted small">Runs you make here are saved in this browser and appear in the Runs tab.</p>}
       </section>
     </div>
@@ -54,7 +55,7 @@ export function Tools({ runs, activeTool, setActiveTool, onRun, onStop, running,
     </div>
     <div className="tool-grid">{visible.map((item) => {
       const count = runs.filter((run) => run.toolKey === item.key).length
-      return <button key={item.key} className={`tool-card cat-${item.category}`} onClick={() => { setActiveTool(item.key); setInput('') }}>
+      return <button key={item.key} className={`tool-card cat-${item.category}`} onClick={() => { setActiveTool(item.key); setSelectedRun(null); setInput('') }}>
         <span className="tool-top"><span className="tool-badge">{item.title.slice(0, 2).toUpperCase()}</span>{count > 0 && <span className="tool-count">{count} run{count > 1 ? 's' : ''}</span>}</span>
         <strong>{item.title}</strong>
         <span>{item.desc}</span>
