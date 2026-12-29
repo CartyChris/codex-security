@@ -27,3 +27,4 @@ next-env.d.ts
 desktop/node_modules/
 desktop/server/
 desktop/dist/
+.env*

@@ -725,3 +725,61 @@ html[data-compact=true] .metric { padding: 13px 15px }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important }
 }
+
+/* ---------- Security workspace (lab, tools, account) ---------- */
+:root { --red: var(--coral); --purple: var(--accent); }
+.chat-app { min-height: 100dvh; display: flex; flex-direction: column; }
+.chat-topbar { height: 68px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 28px; position: sticky; top: 0; z-index: 10; }
+.chat-layout { display: flex; flex: 1; min-height: calc(100dvh - 68px); }
+.chat-sidebar { width: 232px; flex-shrink: 0; border-right: 1px solid var(--line); padding: 24px 14px; display: flex; flex-direction: column; gap: 5px; }
+.chat-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.workspace-kicker { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 700; letter-spacing: 1.6px; color: var(--muted); }
+.workspace-index { margin-left: auto; font-size: 9px; letter-spacing: 1px; }
+.mission-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 30px 0 16px; }
+.mission-card { display: flex; flex-direction: column; position: relative; gap: 8px; padding: 18px; text-decoration: none; border: 1px solid color-mix(in srgb, var(--team) 28%, var(--line)); border-radius: 12px; background: color-mix(in srgb, var(--team) 5%, var(--surface)); transition: background .15s, border-color .15s; }
+.mission-card:hover { background: color-mix(in srgb, var(--team) 12%, var(--surface)); border-color: var(--team); }
+.mission-icon { display: flex; align-items: center; justify-content: space-between; color: var(--team); margin-bottom: 12px; }
+.mission-icon span { font-size: 10px; font-variant-numeric: tabular-nums; }
+.mission-card strong { color: var(--text); font-size: 15px; }
+.mission-card > span { font-size: 11px; color: var(--muted); line-height: 1.6; padding-right: 8px; }
+.mission-arrow { margin-top: 10px; color: var(--team); }
+.scope-entry { display: flex; align-items: center; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: var(--text); background: var(--surface); }
+.scope-entry:hover { border-color: var(--accent); }
+.scope-entry-icon { display: grid; place-items: center; width: 40px; height: 40px; color: var(--accent); background: var(--accent-soft); border-radius: 9px; }
+.scope-entry > span:nth-child(2) { flex: 1; min-width: 0; }
+.scope-entry strong, .scope-entry small { display: block; }
+.scope-entry strong { font-size: 13px; margin-bottom: 5px; }
+.scope-entry small { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.scope-entry > svg { flex-shrink: 0; color: var(--muted); }
+.prompt-heading { display: flex; align-items: center; gap: 8px; font-size: 9px; font-weight: 700; letter-spacing: 1.3px; color: var(--muted); margin: 28px 0 10px; }
+.message.assistant .message-body { border-left: 2px solid var(--accent); }
+.workspace-dialog { padding: 0; border: 1px solid var(--line); border-radius: 18px; color: var(--text); background: var(--surface); width: min(480px, calc(100% - 24px)); max-height: calc(100dvh - 32px); box-shadow: var(--shadow); }
+.workspace-dialog::backdrop { background: #030816b8; backdrop-filter: blur(5px); }
+@media(max-width: 760px) {
+  .chat-topbar { height: 64px; padding: 0 12px; gap: 8px; }
+  .chat-layout { min-height: calc(100dvh - 64px); }
+  .chat-sidebar { display: none; position: fixed; top: 64px; bottom: 0; left: 0; width: 265px; z-index: 30; box-shadow: 20px 0 60px #0005; }
+  .chat-sidebar.open { display: flex; }
+  .workspace-kicker { font-size: 9px; letter-spacing: 1.2px; }
+  .workspace-index { font-size: 8px; }
+  .mission-cards { gap: 8px; margin-top: 24px; }
+  .mission-card { padding: 13px 10px; gap: 6px; border-radius: 10px; }
+  .mission-icon { margin-bottom: 10px; }
+  .mission-card strong { font-size: 12px; }
+  .mission-card > span { font-size: 10px; padding: 0; }
+  .mission-arrow { margin-top: 7px; }
+  .scope-entry { gap: 10px; padding: 13px; }
+  .scope-entry strong { font-size: 12px; }
+  .scope-entry small { font-size: 10px; }
+  .prompt-heading { margin-top: 24px; }
+}
+@media(max-width: 375px) {
+  .workspace-index { display: none; }
+}
+.cat-crypto { --tone: #0f9f8f }
+a.side-link { text-decoration: none }
+.welcome-stack { max-width: 760px; margin: 0 auto }
+.welcome-stack .welcome { margin-top: 0 }
+.output-box { width: 100%; min-height: 90px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); padding: 10px 12px; font: 12px var(--mono); overflow-wrap: anywhere; white-space: pre-wrap; max-height: 240px; overflow: auto }
+.meter { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden }
+.meter span { display: block; height: 100% }

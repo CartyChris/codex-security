@@ -23,7 +23,7 @@ Requires macOS 12 or later.
 ## What is different from the web app
 
 - Native menus: **File → New Chat (⌘N)**, **Run Scan (⇧⌘R)**, **View → Overview /
-  Findings / Scan History / AI Analyst (⌘1–⌘4)**, **Settings… (⌘,)**, standard Edit
+  Findings / Scan History / AI Analyst / Monitoring / Encryption Lab / Security Tools (⌘1–⌘7)**, **Settings… (⌘,)**, standard Edit
   menu for copy and paste, and **Help → Show Server Log**.
 - Your OpenRouter key is stored encrypted with the Keychain instead of the
   browser session.

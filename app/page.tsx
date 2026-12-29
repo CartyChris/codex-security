@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Activity, AlertTriangle, ArrowUpRight, BadgeCheck, Bot, Check, CheckCircle2, ChevronDown, ChevronRight, CircleDot, Command, Crosshair, FileCode2, FileSearch, FolderOpen, Gauge, History, KeyRound, ListChecks, Menu, Moon, Monitor, Play, Plus, Radar, RotateCcw, Search, Send, Settings, ShieldCheck, SlidersHorizontal, Sparkles, Square, Stethoscope, Sun, Wrench, X, XCircle, Zap } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowUpRight, BadgeCheck, Bot, Check, CheckCircle2, ChevronDown, ChevronRight, CircleDot, Command, CircleUser, Crosshair, FlaskConical, Lock, Microscope, FileCode2, FileSearch, FolderOpen, Gauge, History, KeyRound, ListChecks, Menu, Moon, Monitor, Play, Plus, Radar, RotateCcw, Search, Send, Settings, ShieldCheck, SlidersHorizontal, Sparkles, Square, Stethoscope, Sun, Wrench, X, XCircle, Zap } from 'lucide-react'
 import { CopyButton, Markdown } from './components/Markdown'
 import { Monitoring } from './components/views/Monitoring'
 import { Artifacts, Runs, Tools } from './components/views/Tools'
@@ -9,6 +9,10 @@ import { Secrets, Workspace } from './components/views/Workspace'
 import { AttackMap, Compliance, Remediation } from './components/views/Security'
 import { Diagnostics, Models } from './components/views/System'
 import { streamChat } from './lib/ai'
+import Link from 'next/link'
+import WorkspaceWelcome from '../components/workspace-welcome'
+import TranscriptTools from '../components/transcript-tools'
+import { CryptoLab } from './components/views/CryptoLab'
 import { tools, toolPrompt, type Tool } from './lib/tools'
 import { initialCoverage, type ControlStatus } from './lib/security-data'
 import { accents, findingPrompt, formatContext, greeting, initialFindings, initialHistory, severityTone, starterModels, suggestions, uid, type AppEvent, type Artifact, type Finding, type Message, type Model, type Run, type ScanEvent, type Severity, type Theme, type View, type WorkspaceFile } from './lib/harness'
@@ -16,7 +20,7 @@ import { accents, findingPrompt, formatContext, greeting, initialFindings, initi
 type NavItem = { id: View; label: string; icon: typeof Gauge }
 const navGroups: { label: string; items: NavItem[] }[] = [
   { label: 'Command', items: [{ id: 'overview', label: 'Overview', icon: Gauge }, { id: 'monitoring', label: 'Monitoring', icon: Radar }, { id: 'chat', label: 'AI analyst', icon: Sparkles }] },
-  { label: 'Security', items: [{ id: 'findings', label: 'Findings', icon: AlertTriangle }, { id: 'remediation', label: 'Remediation', icon: ListChecks }, { id: 'attack', label: 'ATT&CK map', icon: Crosshair }, { id: 'compliance', label: 'Compliance', icon: BadgeCheck }, { id: 'history', label: 'Scan history', icon: Activity }] },
+  { label: 'Security', items: [{ id: 'findings', label: 'Findings', icon: AlertTriangle }, { id: 'remediation', label: 'Remediation', icon: ListChecks }, { id: 'crypto', label: 'Encryption lab', icon: Lock }, { id: 'attack', label: 'ATT&CK map', icon: Crosshair }, { id: 'compliance', label: 'Compliance', icon: BadgeCheck }, { id: 'history', label: 'Scan history', icon: Activity }] },
   { label: 'AI toolkit', items: [{ id: 'tools', label: 'Security tools', icon: Wrench }, { id: 'runs', label: 'Runs', icon: History }, { id: 'artifacts', label: 'Artifacts', icon: FileCode2 }, { id: 'models', label: 'Models', icon: Bot }] },
   { label: 'Workspace', items: [{ id: 'workspace', label: 'Files', icon: FolderOpen }, { id: 'secrets', label: 'Secrets scan', icon: KeyRound }, { id: 'diagnostics', label: 'Diagnostics', icon: Stethoscope }] },
 ]
@@ -27,6 +31,7 @@ const viewMeta: Record<Exclude<View, 'chat'>, { eyebrow: string; title?: string;
   monitoring: { eyebrow: 'Operations / Monitoring', title: 'Live monitoring', subtitle: 'Traffic, threats, latency, and the topology of everything the harness knows about.' },
   findings: { eyebrow: 'Application security / Findings', title: 'Findings', subtitle: '' },
   remediation: { eyebrow: 'Application security / Remediation', title: 'Remediation board', subtitle: 'Move findings from triage to verified. Drag tickets or use the arrows.' },
+  crypto: { eyebrow: 'Data protection / Encryption', title: 'Encryption lab', subtitle: 'Encrypt, sign, hash, and audit cryptography. Keys and plaintext never leave your device.' },
   attack: { eyebrow: 'Threat coverage / MITRE ATT&CK', title: 'ATT&CK map', subtitle: 'Where open findings expose you, and where detections already cover you.' },
   compliance: { eyebrow: 'Governance / Compliance', title: 'Compliance', subtitle: 'Control coverage across the frameworks you report against.' },
   history: { eyebrow: 'Application security / Scan history', title: 'Scan history', subtitle: 'Every harness operation, newest first.' },
@@ -78,6 +83,7 @@ export default function Home() {
   const [toolRunning, setToolRunning] = useState(false)
   const toolAbort = useRef<AbortController | null>(null)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [transcriptBusy, setTranscriptBusy] = useState(false)
 
   // Chat state
   const [apiKey, setApiKey] = useState('')
@@ -284,7 +290,7 @@ export default function Home() {
 
   async function sendMessage(text = input, prior = messages) {
     const content = text.trim()
-    if (!content || sending) return
+    if (!content || sending || transcriptBusy) return
     setView('chat')
     if (!apiKey.trim()) { setInput(content); setSettingsOpen(true); setNotice('Add your OpenRouter key in Settings to start chatting.'); return }
     const next: Message[] = [...prior, { role: 'user', content }]
@@ -376,7 +382,12 @@ export default function Home() {
             {badge(id) > 0 && <b className={id === 'findings' ? 'count' : 'count neutral'}>{badge(id)}</b>}
             {((id === 'chat' && sending) || (id === 'tools' && toolRunning) || (id === 'monitoring')) && <span className="live-dot" />}
           </button>)}
-        </div>)}</nav>
+        </div>)}
+          <div className="nav-group"><div className="sidebar-label">Source review</div>
+            <Link className="side-link" href="/lab"><FlaskConical size={16} />Security lab</Link>
+            <Link className="side-link" href="/tools"><Microscope size={16} />Investigation tools</Link>
+            <Link className="side-link" href="/account"><CircleUser size={16} />Account & GitHub</Link>
+          </div></nav>
         <div className="sidebar-divider" />
         <div className="sidebar-label">Quick actions</div>
         <button className="side-link" onClick={() => prefill('Review this code for security vulnerabilities:\n\n')}><Zap size={16} /> Review code</button>
@@ -467,17 +478,15 @@ export default function Home() {
           {view === 'workspace' && <Workspace files={files} onAdd={(added, skipped) => { setFiles((items) => [...items, ...added]); setNotice(`${added.length} file${added.length === 1 ? '' : 's'} imported${skipped ? `, ${skipped} skipped` : ''}.`); if (added.length) logEvent('file', `${added.length} workspace file${added.length === 1 ? '' : 's'} imported`) }} onClear={() => setFiles([])} onScan={() => go('secrets')} onAsk={askWith} />}
           {view === 'secrets' && <Secrets files={files} onAsk={askWith} onScanned={(count) => logEvent('secret', `Secrets scan found ${count} match${count === 1 ? '' : 'es'}`)} onAddFindings={(added) => { setFindings((items) => [...added, ...items]); setNotice(`${added.length} finding${added.length === 1 ? '' : 's'} added.`); logEvent('finding', `${added.length} secret finding${added.length === 1 ? '' : 's'} added`) }} />}
           {view === 'diagnostics' && <Diagnostics />}
+          {view === 'crypto' && <CryptoLab files={files} onAsk={askWith} onOpenTool={(key) => { setActiveTool(key); go('tools') }} onAddFindings={(added) => { setFindings((items) => [...added, ...items]); setNotice(`${added.length} crypto finding${added.length === 1 ? '' : 's'} added.`); logEvent('finding', `${added.length} crypto finding${added.length === 1 ? '' : 's'} added`) }} />}
 
           <footer><span><span className="pulse" /> OmniForge Cyber AI engine v2.4.1</span><span>All analysis stays in your workspace</span></footer>
         </div>}
 
         {view === 'chat' && <>
           <div className="conversation" aria-live="polite">
-            {messages.length === 0 ? <div className="welcome">
-              <div className="welcome-mark"><Sparkles size={26} /></div>
-              <p className="eyebrow">PRIVATE SECURITY WORKSPACE</p>
-              <h1>How can I help secure your work?</h1>
-              <p>Chat with any OpenRouter model for code review, threat modeling, incident response, and security research.</p>
+            {messages.length === 0 ? <div className="welcome-stack">
+              <WorkspaceWelcome onPrompt={(text) => { setInput(text); composerRef.current?.focus() }} />
               {!apiKey && <button className="key-callout" onClick={() => setSettingsOpen(true)}><KeyRound size={16} /><span><strong>Connect OpenRouter to start</strong><small>Add your API key in Settings — {desktop ? 'it is encrypted with your macOS Keychain.' : 'it stays in this browser session.'}</small></span><ChevronRight size={16} /></button>}
               <div className="suggestions">{suggestions.map((item) => <button key={item.title} onClick={() => void sendMessage(item.prompt)}><strong>{item.title}</strong><span>{item.prompt}</span></button>)}</div>
               {openFindings[0] && <button className="finding-callout" onClick={() => askAbout(openFindings[0])}><AlertTriangle size={15} /> Ask about “{openFindings[0].title}”</button>}
@@ -496,6 +505,7 @@ export default function Home() {
             <div ref={endRef} />
           </div>
           <div className="composer-wrap">
+            <TranscriptTools messages={messages} onBusyChange={setTranscriptBusy} disabled={sending} onImport={(imported) => { setMessages(imported); setInput(''); setNotice('Transcript imported. Nothing was sent to a model.') }} />
             <div className="composer glass">
               <textarea ref={composerRef} aria-label="Message OmniForge AI" value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) { event.preventDefault(); void sendMessage() } }} placeholder="Message OmniForge AI…" rows={1} />
               {sending ? <button className="send-button stop" onClick={stop} aria-label="Stop response"><Square size={14} fill="currentColor" /></button> : <button className="send-button" onClick={() => void sendMessage()} disabled={!input.trim()} aria-label="Send message"><Send size={18} /></button>}

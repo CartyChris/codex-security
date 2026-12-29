@@ -1,5 +1,5 @@
 export type Severity = 'High' | 'Medium' | 'Low'
-export type View = 'overview' | 'monitoring' | 'findings' | 'remediation' | 'attack' | 'compliance' | 'history' | 'chat' | 'tools' | 'runs' | 'artifacts' | 'workspace' | 'secrets' | 'models' | 'diagnostics'
+export type View = 'overview' | 'monitoring' | 'findings' | 'remediation' | 'attack' | 'crypto' | 'compliance' | 'history' | 'chat' | 'tools' | 'runs' | 'artifacts' | 'workspace' | 'secrets' | 'models' | 'diagnostics'
 export type Theme = 'light' | 'dark' | 'system'
 
 export type Finding = {

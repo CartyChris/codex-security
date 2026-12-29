@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
-export const metadata: Metadata = { title: 'OmniForge Harness', description: 'OmniForge Cyber AI application security testing harness' }
+export const metadata: Metadata = { title: 'OmniForge | Security Workspace', description: 'OmniForge Cyber AI security harness: source review, monitoring, encryption tools, and red, blue, and purple team verification.', manifest: '/manifest.webmanifest' }
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,

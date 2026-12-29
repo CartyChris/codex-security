@@ -1,8 +1,9 @@
 // AI security tools. Each runs through the chat route with a tool-specific brief.
-export type ToolCategory = 'appsec' | 'supply' | 'infra' | 'threat' | 'response' | 'grc' | 'people' | 'ai'
+export type ToolCategory = 'appsec' | 'supply' | 'infra' | 'threat' | 'response' | 'grc' | 'people' | 'ai' | 'crypto'
 export type Tool = { key: string; title: string; desc: string; action: string; mode: string; category: ToolCategory; placeholder: string }
 
 export const toolCategories: { id: ToolCategory; label: string; blurb: string }[] = [
+  { id: 'crypto', label: 'AI encryption', blurb: 'Crypto design, keys, TLS, post-quantum' },
   { id: 'appsec', label: 'Application security', blurb: 'Code, APIs, web, mobile, and data' },
   { id: 'supply', label: 'Supply chain', blurb: 'Dependencies, containers, SBOMs' },
   { id: 'infra', label: 'Cloud & infrastructure', blurb: 'Cloud, network, config, hardening' },
@@ -14,6 +15,14 @@ export const toolCategories: { id: ToolCategory; label: string; blurb: string }[
 ]
 
 export const tools: Tool[] = [
+  { key: "crypto_review", title: "Crypto Design Reviewer", desc: "Review encryption designs for algorithm, mode, nonce, key, and protocol mistakes.", action: "Review", mode: "cryptography", category: "crypto", placeholder: "Describe or paste how data is encrypted, signed, and stored." },
+  { key: "crypto_code", title: "Secure Encryption Code Builder", desc: "Generate misuse-resistant encryption code with tests using vetted libraries.", action: "Generate", mode: "cryptography", category: "crypto", placeholder: "Language, platform, what you are protecting, and who needs to decrypt it." },
+  { key: "tls_audit", title: "TLS & Certificate Auditor", desc: "Audit TLS versions, cipher suites, certificates, HSTS, and renewal.", action: "Audit", mode: "cryptography", category: "crypto", placeholder: "Paste server TLS config or scanner output for a system you own." },
+  { key: "key_mgmt", title: "Key Management Planner", desc: "Plan generation, envelope encryption, KMS/HSM, rotation, and revocation.", action: "Plan", mode: "cryptography", category: "crypto", placeholder: "Describe keys, data classes, cloud, compliance needs, and owners." },
+  { key: "pqc", title: "Post-Quantum Migration Planner", desc: "Inventory quantum-vulnerable crypto and plan ML-KEM / ML-DSA hybrid migration.", action: "Plan", mode: "cryptography", category: "crypto", placeholder: "List protocols, certificates, signatures, and how long data must stay secret." },
+  { key: "password_storage", title: "Password & Token Storage Reviewer", desc: "Review password hashing, session tokens, JWTs, and reset flows.", action: "Review", mode: "cryptography", category: "crypto", placeholder: "Paste auth code or describe hashing parameters and token handling." },
+  { key: "e2ee", title: "End-to-End Encryption Architect", desc: "Design E2EE with identity, key exchange, forward secrecy, and recovery.", action: "Design", mode: "cryptography", category: "crypto", placeholder: "Describe users, devices, data, sharing model, and recovery needs." },
+  { key: "crypto_agility", title: "Crypto Agility & Data-at-Rest Planner", desc: "Design versioned envelopes and re-encryption for databases, files, and backups.", action: "Design", mode: "cryptography", category: "crypto", placeholder: "Describe stores, current encryption, data volume, and downtime limits." },
   { key: "cve", title: "CVE / Checkmageddon Search", desc: "Search CVEs, CPEs, affected versions, and defensive actions.", action: "Analyze", mode: "threat-intel", category: "threat", placeholder: "Enter CVE, product/version, dependency, or advisory text." },
   { key: "vuln", title: "Vulnerability Scanner", desc: "Review source/config for common vulnerability classes.", action: "Scan", mode: "code-audit", category: "appsec", placeholder: "Paste code, config, or file summary." },
   { key: "dep", title: "Dependency Analyzer", desc: "Analyze package manifests and lockfiles for risk.", action: "Analyze", mode: "supply-chain", category: "supply", placeholder: "Paste package.json, requirements.txt, pyproject, Cargo.toml, go.mod, or audit output." },
