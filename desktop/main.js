@@ -138,8 +138,22 @@ ipcMain.handle('key:set', (_event, value) => {
 function send(command) {
   if (!mainWindow) createWindow()
   mainWindow.show()
-  mainWindow.webContents.send('command', command)
+  const { webContents } = mainWindow
+  const deliver = () => webContents.send('command', command)
+  const url = webContents.getURL()
+  // Only the harness page listens for menu commands, so go back to it from other pages.
+  if (origin && url && new URL(url).pathname !== '/') mainWindow.loadURL(origin).then(deliver)
+  else if (webContents.isLoading()) webContents.once('did-finish-load', deliver)
+  else deliver()
 }
+
+// The other pages were built for a browser. Hide sign-in, which needs the web database, and on
+// macOS keep their headers clear of the window buttons with a strip that also drags the window.
+const pageCss = `
+a[href="/account"], a[href="/sign-in"] { display: none !important }
+${isMac ? `body:not(:has(main.app)) { padding-top: 38px !important }
+body:not(:has(main.app))::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 38px; background: var(--bg); -webkit-app-region: drag; z-index: 2147483647 }` : ''}
+`
 
 const splash = (dark) => `data:text/html;charset=utf-8,${encodeURIComponent(`<!doctype html><html><body style="margin:0;height:100vh;display:grid;place-items:center;background:${dark ? '#101014' : '#f4f5f8'};color:${dark ? '#a9a7b3' : '#6c6c75'};font:13px -apple-system,BlinkMacSystemFont,sans-serif;-webkit-app-region:drag"><div style="text-align:center"><div style="width:52px;height:52px;margin:0 auto 14px;border-radius:17px;background:linear-gradient(135deg,#7657e8,#b597ff)"></div>Starting OmniForge…</div></body></html>`)}`
 
@@ -164,6 +178,7 @@ function createWindow() {
   })
 
   mainWindow.once('ready-to-show', () => mainWindow.show())
+  mainWindow.webContents.on('dom-ready', () => mainWindow?.webContents.insertCSS(pageCss))
   mainWindow.on('closed', () => { mainWindow = null })
 
   // Keep the app on its own origin; everything else opens in the default browser.
