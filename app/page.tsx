@@ -143,7 +143,7 @@ export default function Home() {
   useEffect(() => { if (hydrated) write('local', 'omniforge-coverage', JSON.stringify(coverage)) }, [coverage, hydrated])
   useEffect(() => { if (hydrated) write('local', 'omniforge-controls', JSON.stringify(controls)) }, [controls, hydrated])
   useEffect(() => { if (hydrated) write('local', 'omniforge-findings', JSON.stringify(findings)) }, [findings, hydrated])
-  useEffect(() => { if (view === 'chat') endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [messages, sending, view])
+  useEffect(() => { if (view === 'chat' && messages.length) endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [messages, sending, view])
   useEffect(() => {
     const root = document.documentElement
     root.dataset.theme = theme; root.dataset.accent = accent; root.dataset.compact = String(compact)
